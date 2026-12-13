@@ -1,0 +1,47 @@
+name: Check Places for People
+
+on:
+  schedule:
+    - cron: "*/10 * * * *"   # every 10 minutes (GitHub may run it a few minutes late)
+  workflow_dispatch: {}       # lets you run it by hand from the Actions tab
+
+permissions:
+  contents: write             # to save seen.json back to the repo
+
+concurrency:
+  group: pfp-check
+  cancel-in-progress: false
+
+jobs:
+  check:
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+
+      - name: Check for new homes
+        env:
+          HOME_LAT: ${{ secrets.HOME_LAT }}
+          HOME_LON: ${{ secrets.HOME_LON }}
+          NTFY_TOPIC: ${{ secrets.NTFY_TOPIC }}
+          RADIUS_MILES: "10"
+          MIN_BEDROOMS: "1"
+          MAX_RENT: "9999"
+          PROPERTY_TYPE: "0"
+          OVER_55S: "2"
+          INCLUDE_LET: "1"
+        run: python pfp_alert.py
+
+      - name: Save what has been seen
+        run: |
+          if ! git diff --quiet -- seen.json || ! git ls-files --error-unmatch seen.json >/dev/null 2>&1; then
+            git config user.name "pfp-alert-bot"
+            git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+            git add seen.json
+            git commit -m "Update seen listings"
+            git push
+          fi
