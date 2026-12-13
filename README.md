@@ -1,6 +1,6 @@
 # Places for People new-home alert
 
-Checks [rent.placesforpeople.co.uk](https://rent.placesforpeople.co.uk) every 10 minutes on GitHub Actions (free)
+Checks [rent.placesforpeople.co.uk](https://rent.placesforpeople.co.uk) every 5 minutes on GitHub Actions (free)
 and sends a push notification to your phone for every new home in your area.
 
 Search used (same as the saved search on the site):
@@ -16,7 +16,7 @@ Change these in `.github/workflows/check.yml`.
 4. `seen.json` is saved back to the repo so you're only told once per home.
 
 The site limits how many searches one connection can make in a short time ("Search Limit Reached").
-One search every 10 minutes is well under that. If a run is blocked, nothing is marked as seen,
+One search every 5 minutes is well under that. If a run is blocked, nothing is marked as seen,
 and you get a warning only if it's blocked for about an hour.
 
 ## Setup

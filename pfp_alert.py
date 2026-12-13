@@ -30,7 +30,7 @@ from pathlib import Path
 
 BASE = "https://rent.placesforpeople.co.uk"
 STATE_FILE = Path(__file__).with_name("seen.json")
-UA = "Mozilla/5.0 (personal new-listing alert; checks every 10 minutes)"
+UA = "Mozilla/5.0 (personal new-listing alert; checks every 5 minutes)"
 
 
 def env(name, default=None, required=False):
