@@ -2,7 +2,7 @@ name: Check Places for People
 
 on:
   schedule:
-    - cron: "*/5 * * * *"    # every 5 minutes (the fastest GitHub allows) (GitHub may run it a few minutes late)
+    - cron: "*/5 * * * *"    # every 5 minutes requested; GitHub often runs it far less often
   workflow_dispatch: {}       # lets you run it by hand from the Actions tab
 
 permissions:

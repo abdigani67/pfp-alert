@@ -23,6 +23,7 @@ import os
 import re
 import sys
 import time
+import urllib.error
 import urllib.parse
 import urllib.request
 from datetime import datetime, timezone
@@ -52,10 +53,11 @@ PROP_TYPE = env("PROPERTY_TYPE", "0")
 OVER_55S = env("OVER_55S", "2")
 INCLUDE_LET = env("INCLUDE_LET", "1") == "1"
 DRY_RUN = env("DRY_RUN", "0") == "1"
+BLOCKED_WARN_AT = 2  # warn the phone once, after this many refusals in a row
 
 
 class Blocked(Exception):
-    """The site's 'Search Limit Reached' page (too many requests from this IP)."""
+    """The site refused us: 'Search Limit Reached' page, or HTTP 403/429."""
 
 
 def fetch(url):
@@ -65,6 +67,14 @@ def fetch(url):
             with urllib.request.urlopen(req, timeout=30) as resp:
                 final_url = resp.geturl()
                 text = resp.read().decode("utf-8", errors="replace")
+        except urllib.error.HTTPError as exc:
+            if exc.code in (403, 429):  # a refusal, not a blip: don't hammer it
+                raise Blocked(f"HTTP {exc.code}") from exc
+            if attempt == 2:
+                raise
+            print(f"Fetch failed ({exc}), retrying...")
+            time.sleep(5)
+            continue
         except Exception as exc:  # network blips: retry a couple of times
             if attempt == 2:
                 raise
@@ -177,10 +187,10 @@ def main():
         # so anything new is picked up on the next successful run.
         state["blocked_runs"] = state.get("blocked_runs", 0) + 1
         print(f"Site is rate-limiting this run ({exc}). Blocked runs in a row: {state['blocked_runs']}")
-        if state["blocked_runs"] == 6:
+        if state["blocked_runs"] == BLOCKED_WARN_AT:
             notify("Places for People alert is blocked",
-                   "The site has refused the last 6 checks (about an hour). "
-                   "It will keep retrying; check the site yourself meanwhile.",
+                   f"The site has refused the last {BLOCKED_WARN_AT} checks, so you won't get "
+                   "new-home alerts right now. Check the site yourself meanwhile.",
                    BASE, tags="warning")
     save_state(state)
 
